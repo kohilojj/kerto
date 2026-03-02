@@ -3,133 +3,152 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kertotaulu Master</title>
+    <title>Kertotaulu Pro - 15min Challenge</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        .card { background: white; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); padding: 20px; transition: 0.3s; }
-        .btn { padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-        .btn-blue { background: #3b82f6; color: white; }
-        .btn-blue:hover { background: #2563eb; }
-        .input-field { border: 2px solid #ddd; padding: 10px; border-radius: 8px; font-size: 24px; width: 100px; text-align: center; }
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+        .lcd { font-family: 'Orbitron', sans-serif; }
+        .correct { animation: pulse 0.3s ease-in-out; }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); color: #22c55e; }
+            100% { transform: scale(1); }
+        }
     </style>
 </head>
-<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-4">
 
-<div id="game" class="max-w-md w-full text-center">
-    <h1 class="text-3xl font-bold mb-6 text-slate-800">Kertotaulu Master</h1>
+<div id="game-box" class="max-w-md w-full bg-gray-800 rounded-3xl p-8 border-4 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.5)] text-center">
     
-    <div id="setup" class="card">
-        <h3 class="text-xl mb-4">Valitse Harjoitustapa:</h3>
-        <div class="grid grid-cols-1 gap-3">
-            <button class="btn btn-blue" onclick="startGame('mix')">Sekoitus (Kaikki)</button>
-            <button class="btn btn-blue" onclick="startGame('focus')">Tehoharjoitus (7x7, 8x8, 9x9)</button>
-            <button class="btn btn-blue" onclick="startGame('hard')">Vain Isot (6-12)</button>
+    <div id="start-screen">
+        <h1 class="text-4xl font-bold mb-2 text-blue-400">MATH DASH</h1>
+        <p class="text-gray-400 mb-8 italic">15 minuutin tehotreeni</p>
+        
+        <div class="space-y-4">
+            <button onclick="initGame('hard')" class="w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold text-xl transition-all active:scale-95">
+                ALOTA HARJOITUS<br>
+                <span class="text-xs font-normal opacity-75">(Painotus: 7x7, 8x8, 9x9)</span>
+            </button>
+            <button onclick="initGame('endless')" class="w-full py-4 bg-purple-600 hover:bg-purple-500 rounded-xl font-bold text-xl transition-all active:scale-95 text-sm">
+                MIX-TILANNE<br>
+                <span class="text-xs font-normal opacity-75">(Kaikki kertotaulut)</span>
+            </button>
         </div>
-        <p class="mt-4 text-sm text-gray-500">Treeniaika: 15 minuuttia</p>
     </div>
 
-    <div id="play-area" class="card hidden">
-        <div class="flex justify-between mb-4">
-            <span id="timer" class="text-red-500 font-mono text-xl">15:00</span>
-            <span id="score-display" class="font-bold">Pisteet: 0</span>
+    <div id="play-area" class="hidden">
+        <div class="flex justify-between items-center mb-8">
+            <div class="text-left">
+                <p class="text-xs text-gray-400 uppercase">Aikaa jäljellä</p>
+                <div id="timer" class="lcd text-2xl text-red-500">15:00</div>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-gray-400 uppercase">Pisteet</p>
+                <div id="score" class="lcd text-2xl text-green-400">0</div>
+            </div>
+        </div>
+
+        <div id="question-container" class="py-12">
+            <div id="q-text" class="text-6xl font-bold mb-8 tracking-tighter"></div>
+            <input type="number" id="ans-input" 
+                   class="w-full bg-gray-700 border-b-4 border-blue-500 text-5xl text-center py-4 focus:outline-none rounded-t-lg" 
+                   placeholder="?" autofocus>
         </div>
         
-        <div id="question" class="text-5xl font-bold my-8 text-blue-600"></div>
-        
-        <input type="number" id="answer" class="input-field" autofocus>
-        <br><br>
-        <button class="btn btn-blue w-full" onclick="checkAnswer()">VASTAA</button>
-        
-        <div id="feedback" class="mt-4 h-6 font-bold"></div>
+        <div id="msg" class="h-8 font-bold text-lg"></div>
     </div>
 
-    <div id="result" class="card hidden text-2xl font-bold">
-        Peli ohi! <br> Lopulliset pisteet: <span id="final-score">0</span>
-        <br>
-        <button class="btn btn-blue mt-4" onclick="location.reload()">Uusi peli</button>
+    <div id="result-screen" class="hidden">
+        <h2 class="text-3xl font-bold mb-4 text-yellow-400">HARJOITUS VALMIS!</h2>
+        <div class="text-5xl font-bold mb-6" id="final-score">0</div>
+        <p class="text-gray-400 mb-8" id="feedback-text"></p>
+        <button onclick="location.reload()" class="w-full py-4 bg-gray-600 hover:bg-gray-500 rounded-xl font-bold">UUSI KIERROS</button>
     </div>
 </div>
 
 <script>
-    let score = 0;
-    let currentAns = 0;
-    let timeLeft = 900; 
-    let mode = '';
-    let timerInterval;
+    let points = 0;
+    let currentCorrect = 0;
+    let timeLeft = 900; // 15 min
+    let gameMode = '';
+    let timer;
 
-    const setupDiv = document.getElementById('setup');
-    const playDiv = document.getElementById('play-area');
-    const resultDiv = document.getElementById('result');
-    const qDiv = document.getElementById('question');
-    const ansInput = document.getElementById('answer');
-    const feedback = document.getElementById('feedback');
-
-    function startGame(selectedMode) {
-        mode = selectedMode;
-        setupDiv.classList.add('hidden');
-        playDiv.classList.remove('hidden');
+    function initGame(mode) {
+        gameMode = mode;
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('play-area').classList.remove('hidden');
+        document.getElementById('ans-input').focus();
+        
         startTimer();
-        nextQuestion();
+        generateQuestion();
     }
 
-    function nextQuestion() {
+    function generateQuestion() {
         let a, b;
-        let rand = Math.random();
+        const roll = Math.random();
 
-        if (mode === 'focus') {
-            // 70% todennäköisyys pyydetyille luvuille
-            if (rand < 0.7) {
-                let choice = [[7,7], [8,8], [9,9]][Math.floor(Math.random()*3)];
-                [a, b] = choice;
+        if (gameMode === 'hard') {
+            // 60% todennäköisyys pyydetyille luvuille
+            if (roll < 0.6) {
+                const targets = [[7,7], [8,8], [9,9], [7,8], [8,9], [7,9]];
+                [a, b] = targets[Math.floor(Math.random() * targets.length)];
             } else {
-                a = Math.floor(Math.random() * 9) + 2;
-                b = Math.floor(Math.random() * 9) + 2;
+                a = Math.floor(Math.random() * 11) + 2;
+                b = Math.floor(Math.random() * 11) + 2;
             }
-        } else if (mode === 'hard') {
-            a = Math.floor(Math.random() * 7) + 6;
-            b = Math.floor(Math.random() * 7) + 6;
         } else {
-            a = Math.floor(Math.random() * 10) + 2;
-            b = Math.floor(Math.random() * 10) + 2;
+            a = Math.floor(Math.random() * 12) + 2;
+            b = Math.floor(Math.random() * 12) + 2;
         }
 
-        currentAns = a * b;
-        qDiv.innerText = `${a} × ${b}`;
-        ansInput.value = '';
-        ansInput.focus();
+        currentCorrect = a * b;
+        document.getElementById('q-text').innerText = `${a} × ${b}`;
+        document.getElementById('ans-input').value = '';
     }
 
-    function checkAnswer() {
-        let val = parseInt(ansInput.value);
-        if (val === currentAns) {
-            score++;
-            feedback.innerText = "OIKEIN! ✅";
-            feedback.className = "mt-4 h-6 text-green-500 font-bold";
-            document.getElementById('score-display').innerText = `Pisteet: ${score}`;
-            setTimeout(nextQuestion, 400);
-        } else {
-            feedback.innerText = "Huti! Yritä uudelleen.";
-            feedback.className = "mt-4 h-6 text-red-500 font-bold";
+    document.getElementById('ans-input').addEventListener('input', function(e) {
+        const val = parseInt(this.value);
+        const msg = document.getElementById('msg');
+        
+        if (val === currentCorrect) {
+            points += 10;
+            document.getElementById('score').innerText = points;
+            document.getElementById('q-text').classList.add('correct');
+            msg.innerText = "LOISTAVAA! +10";
+            msg.className = "text-green-400 font-bold";
+            
+            setTimeout(() => {
+                document.getElementById('q-text').classList.remove('correct');
+                msg.innerText = "";
+                generateQuestion();
+            }, 400);
         }
-    }
+    });
 
     function startTimer() {
-        timerInterval = setInterval(() => {
+        timer = setInterval(() => {
             timeLeft--;
             let m = Math.floor(timeLeft / 60);
             let s = timeLeft % 60;
             document.getElementById('timer').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
             
             if (timeLeft <= 0) {
-                clearInterval(timerInterval);
-                playDiv.classList.add('hidden');
-                resultDiv.classList.remove('hidden');
-                document.getElementById('final-score').innerText = score;
+                clearInterval(timer);
+                endGame();
             }
         }, 1000);
     }
 
-    ansInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') checkAnswer(); });
+    function endGame() {
+        document.getElementById('play-area').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = points + " p";
+        
+        let feedback = "Hyvää työtä!";
+        if (points > 500) feedback = "Olet matematiikan mestari! 🏆";
+        if (points > 1000) feedback = "USKOMATONTA! Legendataso! 🔥";
+        document.getElementById('feedback-text').innerText = feedback;
+    }
 </script>
 </body>
 </html>
